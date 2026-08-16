@@ -1,7 +1,7 @@
 import { Session, segment } from 'koishi';
 import { Subject, timer, Observable } from 'rxjs';
 import { takeUntil, filter } from 'rxjs/operators';
-import { logger } from '.';
+import { logger, type Config } from '.';
 // 创建一个带有标识符的事件源
 interface EventData {
     id: string;
@@ -19,10 +19,13 @@ export class SessionEventManager {
 
     private id!: string;
 
-    constructor(session: Session, id: string, timeout = 120000) {
+    private dev: boolean;
+
+    constructor(session: Session, id: string, config: Config, timeout = 120000) {
         this.session = session;
         this.timeout = timeout;
         this.id = id;
+        this.dev = config.dev;
         SessionEventManagerMap.set(id, this);
         this.eventSource.subscribe((event) => {
             this.handleEvent(event);
@@ -31,11 +34,11 @@ export class SessionEventManager {
 
     // 处理事件的逻辑
     handleEvent(event: EventData) {
-        logger.info(`Received event with ID: ${event.id}, message: ${event.message}`);
+        if (this.dev) logger.info(`Received event with ID: ${event.id}, message: ${event.message}`);
         this.session.send(event.message);
         // 在有效时间内进行相应处理
         this.createEventTimeoutObservable(event.id).subscribe(() => {
-            logger.info(`Event with ID ${event.id} has expired.`);
+            if (this.dev) logger.info(`Event with ID ${event.id} has expired.`);
             this.destroyEventSource();
         });
     }

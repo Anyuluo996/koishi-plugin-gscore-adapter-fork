@@ -7,10 +7,14 @@
 
 <script lang="ts">
 import { defineComponent } from 'vue';
-import { store } from '@koishijs/client';
+import { store, useRoute } from '@koishijs/client';
 export default defineComponent({
     setup() {
-        const custom: string[] = store['gscore-custom'];
+        const route = useRoute();
+        // 从路由中获取 botId，生成对应的服务名
+        const botId = route.params.botId as string || 'default';
+        const serviceName = `gscore-custom-${botId}`;
+        const custom: string[] = store[serviceName];
         if (!custom) return { host: '', iframeSupport: false };
         const [hostname, port, protocol, path] = custom;
         const host = `${protocol}//${hostname}:${port}/${path}`;

@@ -238,6 +238,9 @@ export const parseMessage = (message: Message, messageId: string, config: Config
     if (message.type === 'template_buttons') return null;
     if (message.type === 'markdown') return null;
     if (message.type === 'template_markdown') return null;
+    // core link 发送模式在 image 后固定附加 image_size(宽,高) 尺寸段，无需渲染，跳过即可
+    // （此前未处理导致 node 内遇到该段直接 throw，整条合并转发被丢弃，扫码登录二维码无法送达）
+    if (message.type === 'image_size') return null;
 
     if (message.type === 'text') return segment.text(message.data);
 
@@ -277,7 +280,14 @@ export const parseMessage = (message: Message, messageId: string, config: Config
         if (config.figureSupport) {
             const result = h('figure');
             message.data.forEach((item) => {
-                const parsedItem = parseMessage(item, messageId, config);
+                let parsedItem: ReturnType<typeof parseMessage>;
+                try {
+                    parsedItem = parseMessage(item, messageId, config);
+                } catch (e) {
+                    // 单个子项解析失败只跳过该项，不让整条合并转发被丢弃
+                    logger.warn(`node 子项解析失败，已跳过: ${(e as Error).message}`, item);
+                    return;
+                }
                 // 只有解析出有效内容才添加
                 if (parsedItem) {
                     const attrs = {
@@ -290,7 +300,15 @@ export const parseMessage = (message: Message, messageId: string, config: Config
         }
         // 关键修复：处理 node 内部递归时，过滤掉返回 null/undefined 的元素（如 group）
         return message.data
-            .map((i) => parseMessage(i, messageId, config))
+            .map((i) => {
+                try {
+                    return parseMessage(i, messageId, config);
+                } catch (e) {
+                    // 单个子项解析失败只跳过该项，不让整条合并转发被丢弃
+                    logger.warn(`node 子项解析失败，已跳过: ${(e as Error).message}`, i);
+                    return null;
+                }
+            })
             .filter((item) => item != null);
     }
 

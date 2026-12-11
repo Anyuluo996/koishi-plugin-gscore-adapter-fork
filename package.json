@@ -1,7 +1,7 @@
 {
   "name": "koishi-plugin-gscore-adapter-fork",
   "description": "早柚核心适配器 详情见 https://docs.gsuid.gbots.work/",
-  "version": "1.0.43",
+  "version": "1.0.44",
   "main": "lib/index.js",
   "typings": "lib/index.d.ts",
   "contributors": [
@@ -9,9 +9,9 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/GithubCin/gscore-adapter.git"
+    "url": "git+https://github.com/Anyuluo996/koishi-plugin-gscore-adapter-fork.git"
   },
-  "homepage": "https://github.com/GithubCin/gscore-adapter",
+  "homepage": "https://github.com/Anyuluo996/koishi-plugin-gscore-adapter-fork",
   "files": [
     "lib",
     "dist"
@@ -19,7 +19,9 @@
   "license": "MIT",
   "scripts": {
     "patch": "npm version patch",
-    "build": "tsc -b",
+    "build": "tsc -b && vite build",
+    "build:client": "vite build",
+    "prepublishOnly": "npm run build",
     "pub": "npm publish --registry https://registry.npmjs.org"
   },
   "keywords": [
@@ -58,6 +60,9 @@
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
-    "@koishijs/client": "^5.30.11"
+    "@koishijs/client": "^5.30.11",
+    "@vitejs/plugin-vue": "^6.0.3",
+    "vite": "^7.1.0",
+    "vue": "^3.5.13"
   }
 }

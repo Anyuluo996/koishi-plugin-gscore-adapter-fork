@@ -41,7 +41,7 @@ export interface Config {
 export const Config: Schema<Config> = Schema.object({
     isWss: Schema.boolean().default(false).description('是否使用wss'),
     isHttps: Schema.boolean().default(false).description('是否使用https'),
-    botId: Schema.string().default('koishi').description('Core侧识别的BotID(用于连接路径)'),
+    botId: Schema.string().default('koishi').pattern(/^[\w.-]+$/).description('Core侧识别的BotID(用于连接路径)。多实例时各实例 botId 必须互不相同，否则内嵌页面与连接会互相冲突'),
     host: Schema.string().default('localhost').description('主机地址'),
     port: Schema.number().default(8765).description('端口'),
     wsPath: Schema.string().default('ws').description('ws路径'),
@@ -83,7 +83,10 @@ export function apply(ctx: Context, config: Config) {
         ctx.console.addEntry({
             dev: resolve(__dirname, '../client/index.ts'),
             prod: resolve(__dirname, '../dist'),
-        });
+        }, () => ({
+            // 把实例配置的 botId 传给客户端 entry，用于生成多实例页面路径
+            botId: config.botId,
+        }));
     });
     const client = new GsuidCoreClient();
     createCustomFile(ctx);

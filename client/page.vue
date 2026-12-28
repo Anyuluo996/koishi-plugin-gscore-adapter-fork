@@ -1,26 +1,32 @@
 <template>
     <div style="text-align: center;position: absolute;width: calc(100% - 64px);height: calc(100% - 28px);left: 64px;">
-        <div v-if="!iframeSupport">无法获取到配置信息，可能是由于复用组件导致的。</div>
+        <div v-if="!iframeSupport">配置未就绪，请稍后重试（页面会随配置到达自动更新）</div>
         <iframe v-else ref="frame" frameborder="0" width="100%" height="100%" scrolling="no" :src="host"> </iframe>
     </div>
 </template>
 
 <script lang="ts">
-import { defineComponent } from 'vue';
-import { store, useRoute } from '@koishijs/client';
+import { computed, defineComponent } from 'vue';
+import { store } from '@koishijs/client';
 export default defineComponent({
-    setup() {
-        const route = useRoute();
-        // 从路由中获取 botId，生成对应的服务名
-        const botId = route.params.botId as string || 'default';
-        const serviceName = `gscore-custom-${botId}`;
-        const custom: string[] = store[serviceName];
-        if (!custom) return { host: '', iframeSupport: false };
-        const [hostname, port, protocol, path] = custom;
-        const host = `${protocol}//${hostname}:${port}/${path}`;
+    // botId 由入口（client/index.ts）通过 props 传入；
+    // 不从 @koishijs/client 导入 useRoute——koishi webui 5.30.x 的共享 client.js 无此导出，
+    // 导入不存在的导出名会让整个 entry 模块实例化失败、页面无法注册
+    props: {
+        botId: { type: String, default: '' },
+    },
+    setup(props) {
+        // 响应式读取：配置数据（gscore-custom-<botId>）在页面打开后才到达时能自动补渲染
+        const custom = computed(() => store[`gscore-custom-${props.botId || 'default'}`] as string[] | undefined);
+        const host = computed(() => {
+            const customValue = custom.value;
+            if (!customValue) return '';
+            const [hostname, port, protocol, path] = customValue;
+            return `${protocol}//${hostname}:${port}/${path}`;
+        });
         return {
             host,
-            iframeSupport: true
+            iframeSupport: computed(() => !!custom.value),
         }
     }
 })

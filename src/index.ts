@@ -45,7 +45,7 @@ export const Config: Schema<Config> = Schema.object({
     host: Schema.string().default('localhost').description('主机地址'),
     port: Schema.number().default(8765).description('端口'),
     wsPath: Schema.string().default('ws').description('ws路径'),
-    httpPath: Schema.string().default('genshinuid').description('http路径'),
+    httpPath: Schema.string().default('app/').description('http路径（网页控制台挂载前缀）。新版 GsCore 固定为 app/；仅连旧版核心时才需改回 genshinuid'),
 
     // --- 新增/修改配置 ---
     allowedSelfIds: Schema.array(String)

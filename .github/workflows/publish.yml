@@ -1,0 +1,30 @@
+# npm Trusted Publishing（OIDC）：推送 v* tag 即自动构建并发布
+# 前置：npmjs.com 包 Settings → Trusted publishing 已绑定本仓库与本 workflow 文件名
+# 无需任何 npm token secret；认证走 GitHub OIDC 短期凭证
+name: Publish
+on:
+  push:
+    tags:
+      - 'v*'
+permissions:
+  id-token: write # OIDC 关键权限
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      # 钉住支持 OIDC 可信发布且兼容全系列 node 24 的 npm 版本
+      - name: 确保 npm ≥ 11.5.1
+        run: npm install -g npm@11.15.0
+      - name: 校验 tag 与 package.json 版本一致
+        run: |
+          node -e "const v=require('./package.json').version;const t=process.env.GITHUB_REF_NAME.slice(1);if(v!==t){console.error('tag v'+t+' != package.json '+v);process.exit(1)}"
+      - name: 安装依赖
+        run: npm ci
+      - name: 发布到 npm
+        run: npm publish
